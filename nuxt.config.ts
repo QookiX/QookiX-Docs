@@ -3,6 +3,11 @@ import { defineNuxtConfig } from 'nuxt/config'
 export default defineNuxtConfig({
   compatibilityDate: '2025-10-11',
   devtools: { enabled: false },
+  runtimeConfig: {
+    public: {
+      releaseMirrorBase: process.env.NUXT_PUBLIC_RELEASE_MIRROR_BASE || ''
+    }
+  },
   ssr: true,
   components: [{ path: '~/components', pathPrefix: false }],
   modules: ['@nuxtjs/i18n'],

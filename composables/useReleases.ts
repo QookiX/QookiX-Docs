@@ -4,11 +4,24 @@ export const REPO = 'weimosheng/QookiX-Launcher'
 export const REPO_URL = `https://github.com/${REPO}`
 const API_BASE = `https://api.github.com/repos/${REPO}`
 const RAW_BASE = `https://raw.githubusercontent.com/${REPO}/main`
-
-const MIRROR_BASE = 'https://qookix.cn-nb1.rains3.com'
-const MIRROR_RELEASE_JSON = `${MIRROR_BASE}/release.json`
-const MIRROR_ANDROID_JSON = `${MIRROR_BASE}/release-android.json`
 const ANDROID_API_BASE = `https://api.github.com/repos/ZhaYi-Miao/QookiX-Launcher-Android`
+
+// 镜像公开地址来自运行时配置 NUXT_PUBLIC_RELEASE_MIRROR_BASE，源码不写死对象存储地址。
+let MIRROR_BASE = ''
+
+function initMirrorBase(): string {
+  return MIRROR_BASE
+}
+
+function mirrorReleaseJson(): string {
+  const base = initMirrorBase()
+  return base ? `${base}/release.json` : ''
+}
+
+function mirrorAndroidJson(): string {
+  const base = initMirrorBase()
+  return base ? `${base}/release-android.json` : ''
+}
 
 export interface GhAsset {
   name: string
@@ -58,9 +71,11 @@ function timeoutFetch(url: string, ms: number, init?: RequestInit): Promise<Resp
 }
 
 function mirrorDownloadUrl(assetName: string): string {
+  const base = initMirrorBase()
+  if (!base) return ''
   // 桶内 key 与 GitHub asset 原始文件名一致（QookiX.Launcher 用点号分隔）。
   // encodeURIComponent 不会编码 . _ - 等无保留字符，仅处理真正需要转义的字符。
-  return `${MIRROR_BASE}/${encodeURIComponent(assetName)}`
+  return `${base}/${encodeURIComponent(assetName)}`
 }
 
 function normalizeRelease(data: any): GhRelease {
@@ -82,24 +97,29 @@ function normalizeRelease(data: any): GhRelease {
 
 export async function probeMirror(): Promise<boolean> {
   if (mirrorAvailable) return true
+  const url = mirrorReleaseJson()
+  if (!url) return false
   try {
-    const res = await timeoutFetch(MIRROR_RELEASE_JSON, 6000)
+    const res = await timeoutFetch(url, 6000)
     mirrorAvailable = res.ok
   } catch {}
   return mirrorAvailable
 }
 
 export async function fetchLatestRelease(): Promise<GhRelease | null> {
-  try {
-    const res = await timeoutFetch(MIRROR_RELEASE_JSON, 8000)
-    if (res.ok) {
-      const data = await res.json()
-      if (data && data.tag_name && Array.isArray(data.assets)) {
-        mirrorAvailable = true
-        return normalizeRelease(data)
+  const mirrorUrl = mirrorReleaseJson()
+  if (mirrorUrl) {
+    try {
+      const res = await timeoutFetch(mirrorUrl, 8000)
+      if (res.ok) {
+        const data = await res.json()
+        if (data && data.tag_name && Array.isArray(data.assets)) {
+          mirrorAvailable = true
+          return normalizeRelease(data)
+        }
       }
-    }
-  } catch {}
+    } catch {}
+  }
   try {
     const res = await timeoutFetch(`${API_BASE}/releases/latest`, 8000, {
       headers: { Accept: 'application/vnd.github+json' }
@@ -111,15 +131,18 @@ export async function fetchLatestRelease(): Promise<GhRelease | null> {
 
 export async function fetchAndroidRelease(): Promise<GhRelease | null> {
   // 优先从国内镜像读取（避免国内浏览器直连 GitHub API 超时）
-  try {
-    const res = await timeoutFetch(MIRROR_ANDROID_JSON, 8000)
-    if (res.ok) {
-      const data = await res.json()
-      if (data && data.tag_name && Array.isArray(data.assets)) {
-        return normalizeRelease(data)
+  const mirrorUrl = mirrorAndroidJson()
+  if (mirrorUrl) {
+    try {
+      const res = await timeoutFetch(mirrorUrl, 8000)
+      if (res.ok) {
+        const data = await res.json()
+        if (data && data.tag_name && Array.isArray(data.assets)) {
+          return normalizeRelease(data)
+        }
       }
-    }
-  } catch {}
+    } catch {}
+  }
   // 回退 GitHub API
   try {
     const res = await timeoutFetch(`${ANDROID_API_BASE}/releases/latest`, 8000, {
@@ -219,7 +242,8 @@ async function loadGlobalChangelog(): Promise<ChangelogEntry[]> {
   if (changelogPromise) return changelogPromise
   changelogPromise = (async () => {
     const targets: string[] = []
-    if (mirrorAvailable) targets.push(`${MIRROR_BASE}/changelog.json`)
+    const base = initMirrorBase()
+    if (mirrorAvailable && base) targets.push(`${base}/changelog.json`)
     targets.push(`${RAW_BASE}/changelog.json`)
     for (const u of targets) {
       try {
@@ -328,6 +352,9 @@ export function formatDate(iso: string): string {
 }
 
 export function useReleases() {
+  // setup 阶段读取运行时配置；没有配置就保持空，所有镜像逻辑自动回退 GitHub。
+  const cfg = useRuntimeConfig()
+  MIRROR_BASE = String(cfg.public?.releaseMirrorBase || '').replace(/\/+$/, '')
   return {
     releases,
     releasesLoading,
