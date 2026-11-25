@@ -5,7 +5,10 @@ export default defineNuxtConfig({
   devtools: { enabled: false },
   runtimeConfig: {
     public: {
-      releaseMirrorBase: process.env.NUXT_PUBLIC_RELEASE_MIRROR_BASE || ''
+      // 对象存储公开地址。优先读环境变量，未配置时回退到新桶默认地址，
+      // 避免环境变量缺失导致镜像整体失效、下载页报「暂时无法读取版本信息」。
+      releaseMirrorBase:
+        process.env.NUXT_PUBLIC_RELEASE_MIRROR_BASE || 'https://qookixv2.cn-nb2.rains3.com'
     }
   },
   ssr: true,
