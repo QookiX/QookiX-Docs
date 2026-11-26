@@ -193,18 +193,22 @@ async function fetchReleases(): Promise<GhRelease[]> {
 async function fetchAndroidReleases(): Promise<GhRelease[]> {
   if (androidReleasesFetched) return androidReleases.value
   androidReleasesLoading.value = true
-  try {
-    const res = await timeoutFetch(`${ANDROID_API_BASE}/releases?per_page=20`, 10000, {
-      headers: { Accept: 'application/vnd.github+json' }
-    })
-    if (res.ok) {
-      const data = await res.json()
-      if (Array.isArray(data)) {
-        androidReleases.value = data.map(normalizeRelease)
-        androidReleasesFetched = true
+  const endpoints = ['/api/android-releases', `${ANDROID_API_BASE}/releases?per_page=20`]
+  for (const url of endpoints) {
+    try {
+      const res = await timeoutFetch(url, 8000, {
+        headers: { Accept: 'application/vnd.github+json' }
+      })
+      if (res.ok) {
+        const data = await res.json()
+        if (Array.isArray(data) && data.length) {
+          androidReleases.value = data.map(normalizeRelease)
+          androidReleasesFetched = true
+          break
+        }
       }
-    }
-  } catch {}
+    } catch {}
+  }
   if (!androidReleasesFetched) {
     const latest = await fetchAndroidRelease()
     if (latest) {
