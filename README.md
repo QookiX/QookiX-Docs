@@ -6,12 +6,12 @@
 
 **一款免费、纯净、无广告的 Minecraft 启动器**
 
-[[官方网站]](https://www.qookix.cn) | [[文档中心]](https://docs.qookix.cn) | [[软件仓库]](https://github.com/weimosheng/QookiX-Launcher)
+[[官方网站]](https://www.qookix.cn) | [[文档中心]](https://docs.qookix.cn) | [[软件仓库]](https://github.com/QookiX/QookiX-Launcher)
 
 | 仓库 | 内容 | 适合反馈什么 |
 |---|---|---|
 | **QookiX-Docs**（本仓库） | 官网页面、使用文档 | 文档错漏、文案、网站显示问题 |
-| [QookiX-Launcher](https://github.com/weimosheng/QookiX-Launcher) | 启动器客户端源码 | 启动器 Bug、功能建议 |
+| [QookiX-Launcher](https://github.com/QookiX/QookiX-Launcher) | 启动器客户端源码 | 启动器 Bug、功能建议 |
 
 启动器本体不在这个仓库，软件本身的问题请到上面第二个仓库反馈。
 
@@ -39,7 +39,7 @@ pnpm docs:dev     # 文档站 http://localhost:5173/
 
 ## 部署
 
-官网与文档站是两个独立站点，各自在 Vercel 建一个项目，都指向本仓库 `weimosheng/QookiX-Docs`，并分别绑定子域名：
+官网与文档站是两个独立站点，各自在 Vercel 建一个项目，都指向本仓库 `QookiX/QookiX-Docs`，并分别绑定子域名：
 
 | 站点 | 域名 | Framework Preset | Build Command | Output Directory |
 |---|---|---|---|---|

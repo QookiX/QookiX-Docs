@@ -1,7 +1,7 @@
 <template>
   <header class="header" :class="{ scrolled }">
     <div class="inner container">
-      <a href="#top" class="logo" aria-label="Qookix 首页">
+      <a href="#top" class="logo" :aria-label="$t('nav.home_aria')">
         <img src="/logo.png" alt="QookiX" class="logo-img" />
         <span class="logo-text">QookiX</span>
       </a>

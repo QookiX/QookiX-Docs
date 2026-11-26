@@ -21,6 +21,18 @@
           </button>
         </div>
 
+        <div v-if="isAndroid" class="channels">
+          <button
+            v-for="ch in channelTabs"
+            :key="ch.id"
+            class="channel-btn"
+            :class="{ active: selectedChannel === ch.id, empty: !androidChannelReleases[ch.id] }"
+            @click="selectedChannel = ch.id"
+          >
+            {{ $t(`download.channels.${ch.id}`) }}
+          </button>
+        </div>
+
         <div v-if="loaded && currentAssets.length" class="download-area">
           <div class="dl-info">
             <div class="dl-ver">QookiX {{ latest?.tag_name }}</div>
@@ -29,6 +41,11 @@
               <span class="sep">·</span>
               <span>{{ latest?.name || latest?.tag_name }}</span>
             </div>
+          </div>
+
+          <div v-if="isAndroid && selectedChannel !== 'stable'" class="channel-warn">
+            <AlertTriangle :size="16" class="warn-icon" />
+            <span>{{ $t(`download.channel_warn_${selectedChannel}`) }}</span>
           </div>
 
           <div class="asset-list">
@@ -46,6 +63,10 @@
           </div>
         </div>
 
+        <div v-else-if="loaded && isAndroid && androidReleasesList.length" class="placeholder">
+          <p>{{ $t('download.channel_empty') }}</p>
+        </div>
+
         <div v-else-if="!loaded" class="placeholder">
           <span class="spinner" />
           <p>{{ $t('download.loading') }}</p>
@@ -53,7 +74,7 @@
 
         <div v-else class="placeholder">
           <p>{{ $t('download.error') }}</p>
-          <a class="btn btn-primary" :href="REPO_URL + '/releases'" target="_blank" rel="noopener">{{ $t('download.goto_releases') }}</a>
+          <a class="btn btn-primary" :href="currentRepoUrl + '/releases'" target="_blank" rel="noopener">{{ $t('download.goto_releases') }}</a>
         </div>
 
         <div class="alt-downloads">
@@ -63,7 +84,7 @@
               <Cloud :size="15" />
               <span>{{ $t('download.alt_baidu') }}</span>
             </a>
-            <a class="alt-link" :href="REPO_URL + '/releases'" target="_blank" rel="noopener">
+            <a class="alt-link" :href="currentRepoUrl + '/releases'" target="_blank" rel="noopener">
               <Github :size="15" />
               <span>{{ $t('download.alt_github') }}</span>
             </a>
@@ -71,7 +92,7 @@
         </div>
       </div>
 
-      <a :href="REPO_URL + '/releases'" class="history-link" target="_blank" rel="noopener">
+      <a :href="currentRepoUrl + '/releases'" class="history-link" target="_blank" rel="noopener">
         {{ $t('download.history') }}
         <ArrowRight :size="16" />
       </a>
@@ -81,19 +102,21 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, type Component } from 'vue'
-import { Monitor, Command, Terminal, Smartphone, Download, ArrowRight, Cloud, Github } from 'lucide-vue-next'
-import { useReleases, REPO_URL, type Platform, type PlatformAsset, type GhRelease, formatDate } from '~/composables/useReleases'
+import { Monitor, Command, Terminal, Smartphone, Download, ArrowRight, Cloud, Github, AlertTriangle } from 'lucide-vue-next'
+import { useReleases, REPO_URL, ANDROID_REPO_URL, type Platform, type PlatformAsset, type GhRelease, formatDate } from '~/composables/useReleases'
 
 const BAIDU_PAN_URL = 'https://pan.baidu.com/s/5P2JCAYQuXBSRSSueJcbtpg'
 
-const { fetchLatestRelease, fetchAndroidRelease, matchPlatformAssets, probeMirror } = useReleases()
+const { fetchLatestRelease, fetchAndroidReleases, matchPlatformAssets, probeMirror } = useReleases()
+
+type AndroidChannel = 'stable' | 'beta' | 'rc'
 
 const desktopLatest = ref<GhRelease | null>(null)
-const androidLatest = ref<GhRelease | null>(null)
+const androidReleasesList = ref<GhRelease[]>([])
 const desktopAssets = ref<PlatformAsset[]>([])
-const androidAssets = ref<PlatformAsset[]>([])
 
 const selectedPlatform = ref<Platform>('windows')
+const selectedChannel = ref<AndroidChannel>('stable')
 const loaded = ref(false)
 
 const platformTabs: { id: Platform; name: string; icon: Component }[] = [
@@ -103,7 +126,27 @@ const platformTabs: { id: Platform; name: string; icon: Component }[] = [
   { id: 'android', name: 'Android', icon: Smartphone }
 ]
 
+const channelTabs: { id: AndroidChannel }[] = [
+  { id: 'stable' },
+  { id: 'beta' },
+  { id: 'rc' }
+]
+
+const androidChannelReleases = computed<Record<AndroidChannel, GhRelease | null>>(() => {
+  const list = androidReleasesList.value
+  const isRc = (r: GhRelease) => r.prerelease && /rc/i.test(`${r.tag_name} ${r.name}`)
+  const isBeta = (r: GhRelease) => r.prerelease && !/rc/i.test(`${r.tag_name} ${r.name}`)
+  return {
+    stable: list.find((r) => !r.prerelease) || null,
+    beta: list.find(isBeta) || null,
+    rc: list.find(isRc) || null
+  }
+})
+
 const isAndroid = computed(() => selectedPlatform.value === 'android')
+const androidLatest = computed(() => androidChannelReleases.value[selectedChannel.value])
+const androidAssets = computed(() => (androidLatest.value ? matchPlatformAssets(androidLatest.value, false) : []))
+const currentRepoUrl = computed(() => (isAndroid.value ? ANDROID_REPO_URL : REPO_URL))
 const latest = computed(() => (isAndroid.value ? androidLatest.value : desktopLatest.value))
 const currentAssets = computed(() => {
   const list = isAndroid.value ? androidAssets.value : desktopAssets.value
@@ -118,14 +161,18 @@ onMounted(async () => {
   else if (/Win/i.test(ua)) selectedPlatform.value = 'windows'
 
   await probeMirror()
-  const [dr, ar] = await Promise.allSettled([fetchLatestRelease(), fetchAndroidRelease()])
+  const [dr, ar] = await Promise.allSettled([fetchLatestRelease(), fetchAndroidReleases()])
   if (dr.status === 'fulfilled' && dr.value) {
     desktopLatest.value = dr.value
     desktopAssets.value = matchPlatformAssets(dr.value)
   }
-  if (ar.status === 'fulfilled' && ar.value) {
-    androidLatest.value = ar.value
-    androidAssets.value = matchPlatformAssets(ar.value, false)
+  if (ar.status === 'fulfilled' && ar.value.length) {
+    androidReleasesList.value = ar.value
+    const channels = androidChannelReleases.value
+    if (!channels.stable) {
+      if (channels.rc) selectedChannel.value = 'rc'
+      else if (channels.beta) selectedChannel.value = 'beta'
+    }
   }
   if (!currentAssets.value.length) {
     const all = [...desktopAssets.value, ...androidAssets.value]
@@ -180,6 +227,49 @@ onMounted(async () => {
   color: var(--accent-contrast);
 }
 .p-icon { flex: none; }
+
+.channels {
+  display: inline-flex;
+  gap: 6px;
+  margin-bottom: 16px;
+  padding: 4px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.channel-btn {
+  padding: 7px 14px;
+  border-radius: calc(var(--radius) - 2px);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--fg-muted);
+  transition: background 200ms var(--ease), color 200ms var(--ease);
+}
+.channel-btn:hover { color: var(--fg); }
+.channel-btn.empty { opacity: 0.55; }
+.channel-btn.active {
+  background: var(--tile);
+  color: var(--accent);
+  font-weight: 600;
+  opacity: 1;
+}
+
+.channel-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--fg-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+}
+.warn-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent);
+}
 
 .download-area { display: flex; flex-direction: column; gap: 16px; }
 .dl-info {

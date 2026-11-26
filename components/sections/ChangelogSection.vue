@@ -1,16 +1,40 @@
 <template>
   <section id="changelog" class="section">
     <div class="container">
-      <div class="section-head">
+      <div class="section-head head-row">
         <h2>{{ $t('changelog.title') }}</h2>
+        <div class="target-tabs">
+          <button
+            class="target-tab"
+            :class="{ active: selectedTarget === 'desktop' }"
+            @click="switchTarget('desktop')"
+          >
+            {{ $t('changelog.desktop') }}
+          </button>
+          <button
+            class="target-tab"
+            :class="{ active: selectedTarget === 'android' }"
+            @click="switchTarget('android')"
+          >
+            {{ $t('changelog.android') }}
+          </button>
+        </div>
       </div>
 
-      <div v-if="entries.length" class="timeline">
-        <div v-for="r in entries" :key="r.version" class="release fade-up">
+      <div v-if="currentEntries.length" class="timeline">
+        <div v-for="r in currentEntries" :key="`${selectedTarget}-${r.version}`" class="release fade-up">
           <div class="release-side">
             <div class="ver">{{ r.version }}</div>
             <div class="date">{{ r.date }}</div>
-            <span class="status-tag" :class="{ latest: r === entries[0] }">{{ r === entries[0] ? $t('changelog.latest') : $t('changelog.stable') }}</span>
+            <span
+              class="status-tag"
+              :class="{
+                latest: !r.prerelease && r === currentEntries[0],
+                prerelease: r.prerelease
+              }"
+            >
+              {{ r.prerelease ? $t('changelog.prerelease') : (r === currentEntries[0] ? $t('changelog.latest') : $t('changelog.stable')) }}
+            </span>
           </div>
           <div class="release-body">
             <ul v-if="r.items.length" class="changes">
@@ -24,7 +48,7 @@
         </div>
       </div>
 
-      <div v-else-if="loading" class="skeleton">
+      <div v-else-if="currentLoading" class="skeleton">
         <div v-for="n in 3" :key="n" class="skel-row">
           <div class="skel-side"><div class="skel-line w60" /><div class="skel-line w40" /></div>
           <div class="skel-card"><div class="skel-line w90" /><div class="skel-line w70" /><div class="skel-line w80" /></div>
@@ -34,11 +58,11 @@
 
       <div v-else class="fallback">
         <p>{{ $t('changelog.error') }}</p>
-        <a class="btn btn-secondary" :href="REPO_URL + '/releases'" target="_blank" rel="noopener">{{ $t('download.goto_releases') }}</a>
+        <a class="btn btn-secondary" :href="activeRepoUrl + '/releases'" target="_blank" rel="noopener">{{ $t('download.goto_releases') }}</a>
       </div>
 
-      <div v-if="entries.length" class="more">
-        <a :href="REPO_URL + '/releases'" class="history-link" target="_blank" rel="noopener">
+      <div v-if="currentEntries.length" class="more">
+        <a :href="activeRepoUrl + '/releases'" class="history-link" target="_blank" rel="noopener">
           {{ $t('changelog.more') }}
           <ArrowRight :size="16" />
         </a>
@@ -48,17 +72,27 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { ArrowRight } from 'lucide-vue-next'
-import { useReleases, REPO_URL, type ChangelogEntry, type ChangeItem, formatDate } from '~/composables/useReleases'
+import { useReleases, REPO_URL, ANDROID_REPO_URL, type GhRelease, type ChangelogEntry, type ChangeItem, formatDate } from '~/composables/useReleases'
 
-const { fetchReleases, fetchChangelog } = useReleases()
+const { fetchReleases, fetchAndroidReleases, fetchChangelog } = useReleases()
 const { t } = useI18n()
 
-const entries = ref<ChangelogEntry[]>([])
-const loading = ref(true)
+type Target = 'desktop' | 'android'
+const selectedTarget = ref<Target>('desktop')
 
-function parseBody(body: string, version: string, date: string): ChangelogEntry {
+const desktopEntries = ref<ChangelogEntry[]>([])
+const androidEntries = ref<ChangelogEntry[]>([])
+const desktopLoading = ref(true)
+const androidLoading = ref(false)
+let androidLoaded = false
+
+const currentEntries = computed(() => (selectedTarget.value === 'android' ? androidEntries.value : desktopEntries.value))
+const currentLoading = computed(() => (selectedTarget.value === 'android' ? androidLoading.value : desktopLoading.value))
+const activeRepoUrl = computed(() => (selectedTarget.value === 'android' ? ANDROID_REPO_URL : REPO_URL))
+
+function parseBody(body: string, version: string, date: string, prerelease?: boolean): ChangelogEntry {
   const items: ChangeItem[] = []
   for (const raw of body.split('\n')) {
     const line = raw.trim()
@@ -75,27 +109,50 @@ function parseBody(body: string, version: string, date: string): ChangelogEntry 
     for (const t of typeMap) { if (t.re.test(text)) { type = t.type; break } }
     items.push({ type, text })
   }
-  return { version, date, items: items.slice(0, 12) }
+  return { version, date, prerelease, items: items.slice(0, 12) }
+}
+
+async function resolveEntries(list: GhRelease[]): Promise<ChangelogEntry[]> {
+  const recent = list.slice(0, 6)
+  const results = await Promise.allSettled(
+    recent.map(async (r) => {
+      const cl = await fetchChangelog(r)
+      if (cl && cl.items.length) return { ...cl, prerelease: r.prerelease }
+      return parseBody(r.body || '', r.tag_name, formatDate(r.published_at), r.prerelease)
+    })
+  )
+  const out: ChangelogEntry[] = []
+  results.forEach((res) => {
+    if (res.status === 'fulfilled' && res.value && res.value.items.length) out.push(res.value)
+  })
+  return out
+}
+
+async function loadAndroidChangelog() {
+  if (androidLoaded || androidLoading.value) return
+  androidLoading.value = true
+  try {
+    const list = await fetchAndroidReleases()
+    const out = await resolveEntries(list)
+    if (out.length) androidEntries.value = out
+    androidLoaded = true
+  } catch {} finally {
+    androidLoading.value = false
+  }
+}
+
+function switchTarget(target: Target) {
+  selectedTarget.value = target
+  if (target === 'android') loadAndroidChangelog()
 }
 
 onMounted(async () => {
   try {
     const list = await fetchReleases()
-    const recent = list.slice(0, 6)
-    const results = await Promise.allSettled(
-      recent.map(async (r) => {
-        const cl = await fetchChangelog(r)
-        if (cl && cl.items.length) return cl
-        return parseBody(r.body || '', r.tag_name, formatDate(r.published_at))
-      })
-    )
-    const out: ChangelogEntry[] = []
-    results.forEach((res) => {
-      if (res.status === 'fulfilled' && res.value && res.value.items.length) out.push(res.value)
-    })
-    if (out.length) entries.value = out
+    const out = await resolveEntries(list)
+    if (out.length) desktopEntries.value = out
   } catch {} finally {
-    loading.value = false
+    desktopLoading.value = false
   }
 })
 
@@ -105,6 +162,35 @@ function typeLabel(type: ChangeItem['type']) {
 </script>
 
 <style scoped>
+.head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.target-tabs {
+  display: inline-flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: var(--radius);
+  background: var(--tile);
+}
+.target-tab {
+  padding: 8px 16px;
+  border-radius: calc(var(--radius) - 2px);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--fg-muted);
+  transition: background 200ms var(--ease), color 200ms var(--ease);
+}
+.target-tab:hover { color: var(--fg); }
+.target-tab.active {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 600;
+}
+
 .timeline { display: flex; flex-direction: column; gap: 8px; }
 .release {
   display: grid;
@@ -136,6 +222,7 @@ function typeLabel(type: ChangeItem['type']) {
   color: var(--fg-muted);
 }
 .status-tag.latest { background: var(--accent); color: var(--accent-contrast); }
+.status-tag.prerelease { background: var(--surface); color: var(--accent); border: 1px solid var(--border); }
 
 .release-body {
   background: var(--tile);

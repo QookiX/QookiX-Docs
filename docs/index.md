@@ -4,7 +4,7 @@ layout: home
 hero:
   name: QookiX Launcher
   text: 文档中心
-  tagline: 免费、纯净、无广告的 Minecraft 启动器 —— 从安装到进阶，看这一份就够了
+  tagline: 免费、纯净、无广告的跨平台 Minecraft 启动器
   image:
     src: /screenshot-home.png
     alt: QookiX Launcher 主界面
@@ -14,30 +14,30 @@ hero:
       link: /guide/
     - theme: alt
       text: 查看源码
-      link: https://github.com/weimosheng/QookiX-Docs
+      link: https://github.com/QookiX/QookiX-Docs
 features:
   - icon: 🚀
-    title: 几分钟上手
-    details: 下载、安装、创建实例、进入游戏，全流程一步步说明，跟着做就能玩。
+    title: 快速上手
+    details: 从下载安装到创建实例、启动游戏，按步骤来很快就能进服。
     link: /guide/first-instance
   - icon: 🧩
-    title: 双内容中心
-    details: 内置 Modrinth 与 CurseForge，模组、整合包、光影、资源包一键安装与升级。
+    title: 双源内容中心
+    details: 接入 Modrinth 与 CurseForge，模组、整合包、光影、资源包都能直接搜索、安装和更新。
     link: /guide/content
   - icon: 🗂️
     title: 多实例管理
-    details: 一个启动器管理多套游戏与模组组合，互不干扰，随时切换不同玩法。
+    details: 同一套启动器下管理多个游戏版本与模组配置，各自独立、互不干扰。
     link: /guide/instances
   - icon: 🎨
     title: 3D 皮肤中心
-    details: 立体预览、上传与切换皮肤，换装就是点两下的事。
+    details: 支持 3D 实时预览、上传本地皮肤和切换披风，不用切回网页折腾。
     link: /guide/skins
   - icon: 🌐
-    title: 联机更轻松
-    details: 集成陶瓦联机（Terracotta），NAT 穿透让异地好友也能顺畅同服。
+    title: 轻松联机
+    details: 集成陶瓦联机（Terracotta），通过 NAT 穿透直接和异地好友联机，省去复杂的端口映射。
     link: /guide/multiplayer
   - icon: 🖥️
-    title: 全平台覆盖
-    details: Windows、macOS、Linux 均提供对应安装包，操作与体验几乎一致。
+    title: 全平台支持
+    details: 提供 Windows、macOS、Linux 与 Android 安装包，界面和核心体验保持一致。
     link: /guide/install
 ---

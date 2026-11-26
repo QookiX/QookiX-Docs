@@ -1,10 +1,12 @@
 import { ref } from 'vue'
 
-export const REPO = 'weimosheng/QookiX-Launcher'
+export const REPO = 'QookiX/QookiX-Launcher'
 export const REPO_URL = `https://github.com/${REPO}`
 const API_BASE = `https://api.github.com/repos/${REPO}`
 const RAW_BASE = `https://raw.githubusercontent.com/${REPO}/main`
-const ANDROID_API_BASE = `https://api.github.com/repos/ZhaYi-Miao/QookiX-Launcher-Android`
+export const ANDROID_REPO = 'QookiX/QookiX-Launcher-Android'
+export const ANDROID_REPO_URL = `https://github.com/${ANDROID_REPO}`
+const ANDROID_API_BASE = `https://api.github.com/repos/${ANDROID_REPO}`
 
 // 镜像公开地址来自运行时配置 NUXT_PUBLIC_RELEASE_MIRROR_BASE，源码不写死对象存储地址。
 let MIRROR_BASE = ''
@@ -48,6 +50,7 @@ export interface ChangeItem {
 export interface ChangelogEntry {
   version: string
   date: string
+  prerelease?: boolean
   items: ChangeItem[]
 }
 
@@ -157,6 +160,10 @@ const releases = ref<GhRelease[]>([])
 const releasesLoading = ref(false)
 let releasesFetched = false
 
+const androidReleases = ref<GhRelease[]>([])
+const androidReleasesLoading = ref(false)
+let androidReleasesFetched = false
+
 async function fetchReleases(): Promise<GhRelease[]> {
   if (releasesFetched) return releases.value
   releasesLoading.value = true
@@ -181,6 +188,32 @@ async function fetchReleases(): Promise<GhRelease[]> {
   }
   releasesLoading.value = false
   return releases.value
+}
+
+async function fetchAndroidReleases(): Promise<GhRelease[]> {
+  if (androidReleasesFetched) return androidReleases.value
+  androidReleasesLoading.value = true
+  try {
+    const res = await timeoutFetch(`${ANDROID_API_BASE}/releases?per_page=20`, 10000, {
+      headers: { Accept: 'application/vnd.github+json' }
+    })
+    if (res.ok) {
+      const data = await res.json()
+      if (Array.isArray(data)) {
+        androidReleases.value = data.map(normalizeRelease)
+        androidReleasesFetched = true
+      }
+    }
+  } catch {}
+  if (!androidReleasesFetched) {
+    const latest = await fetchAndroidRelease()
+    if (latest) {
+      androidReleases.value = [latest]
+      androidReleasesFetched = true
+    }
+  }
+  androidReleasesLoading.value = false
+  return androidReleases.value
 }
 
 function normalizeType(raw: string): ChangeItem['type'] {
@@ -358,7 +391,10 @@ export function useReleases() {
   return {
     releases,
     releasesLoading,
+    androidReleases,
+    androidReleasesLoading,
     fetchReleases,
+    fetchAndroidReleases,
     fetchLatestRelease,
     fetchAndroidRelease,
     fetchChangelog,

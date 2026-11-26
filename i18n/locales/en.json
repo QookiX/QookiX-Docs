@@ -1,37 +1,37 @@
 {
   "hero": {
-    "desc": "Your block adventure starts here. A cross-platform Minecraft launcher for Windows, macOS, Linux & Android — clean, lightweight, ad-free.",
+    "desc": "A clean, lightweight, ad-free Minecraft launcher built for Windows, macOS, Linux, and Android.",
     "download": "Download Free",
     "docs": "View Docs",
     "shots": ["Main Interface", "Content Hub", "Instances"]
   },
   "features": {
-    "title": "Everything You Need",
+    "title": "Core Features",
     "items": [
-      { "title": "Dual-Source Content Hub", "desc": "Modrinth + CurseForge — mods, modpacks, shaders, resource packs, one-click install with search filters and auto version compatibility." },
-      { "title": "Skin Center", "desc": "3D preview, capes, classic & slim models, fetch by player name, local cache." },
-      { "title": "Ultra Lightweight", "desc": "Tauri 2 + Rust core, 7 MB installer, low memory, fast startup." },
-      { "title": "Cloud Save Sync", "desc": "Based on GitHub private repos, sync saves, configs & mod lists across devices." },
-      { "title": "Toolbox", "desc": "Seed maps, skin editor, resource translation, save management." },
-      { "title": "Multi-Account", "desc": "Microsoft, offline, and external login unified, one-click switch, tokens encrypted in system keychain." },
-      { "title": "Version Isolation", "desc": "Each instance has independent JVM args, mod directory, and game version — no interference, clean on delete." },
-      { "title": "Game Optimization", "desc": "Auto memory allocation, JVM tuning, launch acceleration, FPS optimization tips." },
-      { "title": "Theme Customization", "desc": "Light, dark, custom accent, follow system, custom backgrounds." },
-      { "title": "Auto Update", "desc": "Checks for new versions on launch, one-click upgrade, incremental patches." },
-      { "title": "Native Android Support", "desc": "Touch-optimized Android app — manage instances, install mods, and launch games on phones & tablets, same experience as desktop." },
-      { "title": "Cross-Device Sync", "desc": "Desktop and Android share accounts, instance configs & mod lists — cloud sync lets you continue your desktop progress on mobile." }
+      { "title": "Dual-Source Content Hub", "desc": "Search and install mods, modpacks, shaders, and resource packs directly from Modrinth and CurseForge with automatic version compatibility checks." },
+      { "title": "Skin Center", "desc": "Preview skins and capes in 3D, switch between classic and slim models, fetch by player name, and cache locally." },
+      { "title": "Lightweight Core", "desc": "Built with Tauri 2 and Rust for a 7 MB installer, low memory overhead, and fast startup." },
+      { "title": "Cloud Save Sync", "desc": "Sync your worlds, configs, and mod lists across devices using a private GitHub repository." },
+      { "title": "Built-in Toolbox", "desc": "Includes seed maps, a skin editor, resource translation tools, and save management." },
+      { "title": "Multi-Account", "desc": "Manage Microsoft, offline, and external auth accounts in one place, with tokens encrypted in your system keychain." },
+      { "title": "Version Isolation", "desc": "Keep each instance's JVM arguments, mods, and game version completely separate—removing an instance leaves nothing behind." },
+      { "title": "Game Optimization", "desc": "Automatic memory allocation, JVM tuning, faster launch times, and FPS optimization tips." },
+      { "title": "Theme Customization", "desc": "Switch between light and dark modes, follow system appearance, and customize accent colors or backgrounds." },
+      { "title": "Auto Update", "desc": "Checks for updates on startup and upgrades in one click using small incremental patches." },
+      { "title": "Native Android Support", "desc": "Touch-friendly Android build for managing instances, installing mods, and launching Minecraft on phones and tablets." },
+      { "title": "Cross-Device Sync", "desc": "Share accounts, instance configs, and mod lists between desktop and Android so you can pick up where you left off." }
     ]
   },
   "why": {
     "title": "Why QookiX",
-    "head": ["Feature", "QookiX", "Other Launchers"],
+    "head": ["Feature", "QookiX", "Typical Launchers"],
     "compare": [
       { "label": "Installer Size", "us": "7 MB", "them": "50–200 MB" },
       { "label": "Memory Usage", "us": "Low", "them": "Med–High" },
       { "label": "Ads / Telemetry", "us": "None", "them": "Some" },
       { "label": "Open Source", "us": "GPL-3.0", "them": "Partial" },
-      { "label": "Cross-Platform", "us": "Win/Mac/Linux/Android", "them": "Partial" },
-      { "label": "Dual Mod Source", "us": "Modrinth+CF", "them": "Single" }
+      { "label": "Cross-Platform", "us": "Win / Mac / Linux / Android", "them": "Partial" },
+      { "label": "Content Sources", "us": "Modrinth + CF", "them": "Often Single" }
     ],
     "stats": [
       { "value": "7 MB", "label": "Installer Size" },
@@ -51,12 +51,19 @@
     "history": "View version history and full changelog",
     "alt_title": "Alternative Downloads",
     "alt_baidu": "Baidu NetDisk",
-    "alt_github": "GitHub Releases"
+    "alt_github": "GitHub Releases",
+    "channels": { "stable": "Stable", "beta": "Beta", "rc": "RC" },
+    "channel_empty": "No releases available for this channel yet.",
+    "channel_warn_beta": "Beta builds are early test releases and may have frequent bugs, crashes, or compatibility issues. Stick to Stable unless you're testing.",
+    "channel_warn_rc": "RC builds are release candidates—nearly ready, but may still contain unfixed issues. Use Stable unless you need to test upcoming changes."
   },
   "changelog": {
     "title": "What's New",
+    "desktop": "Desktop",
+    "android": "Android",
     "latest": "Latest",
     "stable": "Stable",
+    "prerelease": "Pre-release",
     "types": { "new": "New", "improve": "Improved", "fix": "Fixed", "remove": "Removed", "docs": "Docs" },
     "empty": "No changes documented for this version.",
     "loading": "Loading…",
@@ -78,6 +85,7 @@
     ]
   },
   "nav": {
+    "home_aria": "QookiX Home",
     "features": "Features",
     "changelog": "Changelog",
     "faq": "FAQ",
@@ -106,7 +114,7 @@
   },
   "seo": {
     "title": "QookiX Launcher — Cross-Platform Minecraft Launcher",
-    "description": "QookiX is a cross-platform Minecraft launcher built on Tauri — for Windows, macOS, Linux & Android. Clean, lightweight, ad-free. Supports Fabric/Forge/NeoForge/Quilt, dual-source mod install via Modrinth + CurseForge, cloud save sync.",
+    "description": "QookiX is a clean, lightweight, ad-free Minecraft launcher built with Tauri for Windows, macOS, Linux, and Android. Supports Fabric, Forge, NeoForge, and Quilt, dual-source Modrinth + CurseForge installs, and cloud save sync.",
     "featureList": ["Dual-source mod install", "Multi-account management", "Version isolation", "Cloud save sync", "Skin center", "Toolbox"]
   }
 }

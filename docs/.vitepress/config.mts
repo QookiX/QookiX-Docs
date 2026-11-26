@@ -1,6 +1,6 @@
 import { defineConfig } from "vitepress";
 
-const GITHUB = "https://github.com/weimosheng/QookiX-Docs";
+const GITHUB = "https://github.com/QookiX/QookiX-Docs";
 
 /** 主站（官网）地址，文档站从这里跳回去。 */
 const MAIN_SITE = "https://www.qookix.cn";
