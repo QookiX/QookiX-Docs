@@ -209,7 +209,6 @@ async function fetchAndroidReleases(): Promise<GhRelease[]> {
     const latest = await fetchAndroidRelease()
     if (latest) {
       androidReleases.value = [latest]
-      androidReleasesFetched = true
     }
   }
   androidReleasesLoading.value = false

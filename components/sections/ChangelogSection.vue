@@ -38,12 +38,19 @@
           </div>
           <div class="release-body">
             <ul v-if="r.items.length" class="changes">
-              <li v-for="(c, i) in r.items" :key="i" class="change">
+              <li v-for="(c, i) in visibleItems(r)" :key="i" class="change">
                 <span class="ctype" :class="`ctype--${c.type}`">{{ typeLabel(c.type) }}</span>
                 <span class="ctext">{{ c.text }}</span>
               </li>
             </ul>
-            <p v-else class="empty-body">{{ $t('changelog.empty') }}</p>
+            <button
+              v-if="r.items.length > COLLAPSE_LIMIT"
+              class="expand-btn"
+              @click="toggleExpand(r.version)"
+            >
+              {{ isExpanded(r.version) ? $t('changelog.collapse') : $t('changelog.expand', { count: r.items.length }) }}
+            </button>
+            <p v-else-if="!r.items.length" class="empty-body">{{ $t('changelog.empty') }}</p>
           </div>
         </div>
       </div>
@@ -88,36 +95,83 @@ const desktopLoading = ref(true)
 const androidLoading = ref(false)
 let androidLoaded = false
 
+const COLLAPSE_LIMIT = 12
+const expandedMap = ref<Record<string, boolean>>({})
+
+function expandKey(version: string) {
+  return `${selectedTarget.value}-${version}`
+}
+
+function isExpanded(version: string) {
+  return !!expandedMap.value[expandKey(version)]
+}
+
+function toggleExpand(version: string) {
+  const k = expandKey(version)
+  expandedMap.value[k] = !expandedMap.value[k]
+}
+
+function visibleItems(entry: ChangelogEntry) {
+  if (isExpanded(entry.version) || entry.items.length <= COLLAPSE_LIMIT) return entry.items
+  return entry.items.slice(0, COLLAPSE_LIMIT)
+}
+
 const currentEntries = computed(() => (selectedTarget.value === 'android' ? androidEntries.value : desktopEntries.value))
 const currentLoading = computed(() => (selectedTarget.value === 'android' ? androidLoading.value : desktopLoading.value))
 const activeRepoUrl = computed(() => (selectedTarget.value === 'android' ? ANDROID_REPO_URL : REPO_URL))
 
-function parseBody(body: string, version: string, date: string, prerelease?: boolean): ChangelogEntry {
-  const items: ChangeItem[] = []
-  for (const raw of body.split('\n')) {
-    const line = raw.trim()
-    if (!line || !/^[-*]/.test(line)) continue
-    const text = line.replace(/^[-*]\s*/, '').replace(/^\[[^\]]*\]\s*/, '').trim()
-    if (!text) continue
-    const typeMap: Array<{ type: ChangeItem['type']; re: RegExp }> = [
-      { type: 'new', re: /新增|新加|feature|add/i },
-      { type: 'fix', re: /修复|修正|fix/i },
-      { type: 'improve', re: /优化|改进|提升|update|change|refactor/i },
-      { type: 'remove', re: /移除|删除|remove/i }
-    ]
-    let type: ChangeItem['type'] = 'improve'
-    for (const t of typeMap) { if (t.re.test(text)) { type = t.type; break } }
-    items.push({ type, text })
+function extractChangelogSection(body: string): string {
+  const lines = body.split('\n')
+  const startIdx = lines.findIndex((l) => /^##\s*(更新日志|changelog|变更)/i.test(l.trim()))
+  if (startIdx === -1) return body
+  const section: string[] = []
+  for (let i = startIdx + 1; i < lines.length; i++) {
+    if (/^##\s+/.test(lines[i].trim())) break
+    section.push(lines[i])
   }
-  return { version, date, prerelease, items: items.slice(0, 12) }
+  return section.join('\n')
 }
 
-async function resolveEntries(list: GhRelease[]): Promise<ChangelogEntry[]> {
+function classifyType(text: string): ChangeItem['type'] {
+  const lead = text.match(/^[^：:]+[：:]\s*(新增|新加|修复|修正|优化|改进|提升|移除|删除)/)
+  const target = lead ? lead[1] : text
+  const typeMap: Array<{ type: ChangeItem['type']; re: RegExp }> = [
+    { type: 'new', re: /新增|新加|feature|add/i },
+    { type: 'fix', re: /修复|修正|fix/i },
+    { type: 'remove', re: /移除|删除|remove/i },
+    { type: 'improve', re: /优化|改进|提升|update|change|refactor/i }
+  ]
+  for (const t of typeMap) {
+    if (t.re.test(target)) return t.type
+  }
+  return 'improve'
+}
+
+function parseBody(body: string, version: string, date: string, prerelease?: boolean): ChangelogEntry {
+  const items: ChangeItem[] = []
+  const content = extractChangelogSection(body)
+  for (const raw of content.split('\n')) {
+    const line = raw.trim()
+    if (!line || !/^(?:[-*]|\d+\.)\s+/.test(line)) continue
+    const text = line
+      .replace(/^(?:[-*]|\d+\.)\s+/, '')
+      .replace(/^\[[^\]]*\]\s*/, '')
+      .replace(/\*\*(.+?)\*\*/g, '$1')
+      .trim()
+    if (!text) continue
+    items.push({ type: classifyType(text), text })
+  }
+  return { version, date, prerelease, items }
+}
+
+async function resolveEntries(list: GhRelease[], isAndroid = false): Promise<ChangelogEntry[]> {
   const recent = list.slice(0, 6)
   const results = await Promise.allSettled(
     recent.map(async (r) => {
-      const cl = await fetchChangelog(r)
-      if (cl && cl.items.length) return { ...cl, prerelease: r.prerelease }
+      if (!isAndroid) {
+        const cl = await fetchChangelog(r)
+        if (cl && cl.items.length) return { ...cl, prerelease: r.prerelease }
+      }
       return parseBody(r.body || '', r.tag_name, formatDate(r.published_at), r.prerelease)
     })
   )
@@ -133,7 +187,7 @@ async function loadAndroidChangelog() {
   androidLoading.value = true
   try {
     const list = await fetchAndroidReleases()
-    const out = await resolveEntries(list)
+    const out = await resolveEntries(list, true)
     if (out.length) androidEntries.value = out
     androidLoaded = true
   } catch {} finally {
@@ -254,6 +308,20 @@ function typeLabel(type: ChangeItem['type']) {
   .release-body { padding: 16px 18px; }
 }
 .empty-body { color: var(--fg-muted); font-size: var(--fs-body); }
+.expand-btn {
+  margin-top: 14px;
+  padding: 6px 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--accent);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  transition: background 200ms var(--ease), color 200ms var(--ease);
+}
+.expand-btn:hover {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
 
 .skeleton { display: flex; flex-direction: column; gap: 8px; }
 .skel-row { display: grid; grid-template-columns: 160px 1fr; gap: 8px; }

@@ -68,7 +68,9 @@
     "empty": "该版本暂无变更说明。",
     "loading": "正在加载…",
     "error": "暂时无法读取更新日志，请前往 GitHub Releases 查看全部变更。",
-    "more": "查看完整更新日志"
+    "more": "查看完整更新日志",
+    "expand": "展开更多（共 {count} 条）",
+    "collapse": "收起"
   },
   "faq": {
     "title": "常见问题",

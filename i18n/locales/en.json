@@ -68,7 +68,9 @@
     "empty": "No changes documented for this version.",
     "loading": "Loading…",
     "error": "Unable to load changelog. You can view all changes on GitHub Releases.",
-    "more": "View full changelog"
+    "more": "View full changelog",
+    "expand": "Show all ({count} items)",
+    "collapse": "Show less"
   },
   "faq": {
     "title": "FAQ",
